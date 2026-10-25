@@ -1955,12 +1955,23 @@ class TaskipelagoWorld(World):
         # is completable with nothing collected yet - that's the only way Fill can
         # ever unlock a first location. Without one, generation always deadlocks,
         # surfacing later as an opaque Fill.FillError instead of this clear message.
+        # Evaluated exactly as the access rules are, against an empty state, so
+        # constant-true prereqs ('sequential', 'region-0', OR with either) count.
+        class _EmptyState:
+            def has(self, name, player):
+                return False
+
+            def has_from_list(self, names, player, count):
+                return count <= 0
+
+        _empty = _EmptyState()
+        _names = {"task": [""] * n, "item": [""] * len(rewards)}
         if not any(
-            parsed_prereqs[i] is None
-            and parsed_reward_prereqs[i] is None
+            eval_node(parsed_prereqs[i], _empty, 0, _names["task"],
+                      group_to_reward_indices, region_to_task_indices, _names)
+            and eval_node(parsed_reward_prereqs[i], _empty, 0, _names["item"],
+                          group_to_reward_indices, region_to_task_indices, _names)
             and not task_cost_reqs[i]
-            and not task_region_reqs[i]
-            and not task_progressive_reqs[i]
             for i in range(n)
         ):
             raise Exception(

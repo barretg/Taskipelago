@@ -116,6 +116,28 @@ class RegionSelectionTest(unittest.TestCase):
             for v in chained.values():
                 self.assertTrue(v <= set(dups))
 
+    def test_all_sequential_first_copies_are_free(self):
+        # Every task 'sequential' with no other prereq: each first copy is free.
+        w, _ = _quiet(tasks=["A", "B", "C"], items=[f"I{i}" for i in range(12)],
+                      task_count=["4", "4", "4"], task_prereqs=["sequential"] * 3)
+        self.assertEqual(len(w._tasks), 12)
+
+    def test_constant_true_prereqs_count_as_free(self):
+        # Every task gated only by something already satisfied with nothing held.
+        # Task B always needs item I0, so A must be the free start.
+        for prereqs, extra in (
+            (["sequential || 2", ""], {}),
+            (["rb-0", ""], dict(regions=["ra", "rb"], task_region=["ra", "rb"])),
+        ):
+            w, _ = _quiet(tasks=["A", "B"], items=["I0", "I1"], task_prereqs=prereqs,
+                          item_prereqs=["", "1"], **extra)
+            self.assertEqual(len(w._tasks), 2, prereqs)
+
+    def test_no_free_task_still_fails(self):
+        with self.assertRaisesRegex(Exception, "no task can be completed"):
+            _quiet(tasks=["A", "B"], items=["I0", "I1"], task_prereqs=["", "sequential || 1"],
+                   item_prereqs=["1", "2"])
+
     def test_order_without_pick_absent_is_unchanged(self):
         w, _ = _quiet(**{**_SHUFFLE_ONLY, "region_random_order": ["false"]})
         self.assertEqual(w._tasks, _SHUFFLE_ONLY["tasks"])
