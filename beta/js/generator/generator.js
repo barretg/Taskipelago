@@ -23,6 +23,8 @@ import { addDeathLink, renderDeathLinkTable } from './deathlink_rows.js';
 import { openTutorial } from './tutorial.js';
 import { openCommunityYamls } from './community.js';
 import { reorderUpdatesRefs, setReorderUpdatesRefs } from './reorder.js';
+import { buildSelectionBar } from './row_select.js';
+import { syncCountBadges } from './group_counts.js';
 import { openFindReplace } from './find_replace.js';
 import { gridNavKeydown } from './grid_nav.js';
 import { STYLE_SECTION_TIP, renderStyleColors, resetStyleColors } from './style_section.js';
@@ -78,6 +80,8 @@ function updateCounter() {
   const { tasks, items } = counterCounts(ctx.model);
   els.counter.textContent = `${items}/${tasks} items`;
   els.counter.classList.toggle('warning-text', items !== tasks);
+  syncCountBadges(els.regions, ctx.model);
+  syncCountBadges(els.groups, ctx.model);
 }
 
 /** Slot counts for the header; per-seed final counts when regions or groups are randomized. */
@@ -298,6 +302,7 @@ function build(root) {
       h('label', { className: 'inline-label' }, tipHeader('Goal task(s):', TIPS.goal_tasks), els.goalTasks,
         h('span', { className: 'muted-text' }, '(blank = all)'))),
     h('div', { className: 'gen-table-scroll' }, els.tasks),
+    buildSelectionBar(ctx, 'tasks'),
     h('div', { className: 'btn-row' }, h('button', { type: 'button', onclick: () => addTask(ctx) }, 'Add Task')));
 
   els.progression = h('input', { type: 'number', min: 0, max: 99, className: 'count-input', oninput: setting('progressionBalancing') });
@@ -313,6 +318,7 @@ function build(root) {
       els.counter),
     h('fieldset', { className: 'panel gen-groups' }, h('legend', {}, 'Item Groups'), els.groups, buildGroupAddRow(ctx)),
     h('div', { className: 'gen-table-scroll' }, els.items),
+    buildSelectionBar(ctx, 'items'),
     h('div', { className: 'btn-row' }, h('button', { type: 'button', onclick: () => addItem(ctx) }, 'Add Item')));
 
   els.deathLinkEnabled = h('input', { type: 'checkbox', onchange: setting('deathLinkEnabled') });

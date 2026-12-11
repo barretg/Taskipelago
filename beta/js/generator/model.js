@@ -11,7 +11,7 @@ import { mapScopedText } from '../shared/prereq_parser.js';
 import { isFillerExact, randomFiller as defaultRandomFiller } from '../shared/filler.js';
 import { pyInt, pyStrip } from '../shared/pyish.js';
 import { defaultThemeColors, normalizeStyleColors } from '../shared/theme.js';
-import { groupSetting } from './randomize_check.js';
+import { groupSetting, parsePick, regionRandom } from './randomize_check.js';
 
 export const MAX_TASK_DESCRIPTION_LEN = 100;
 export const MAX_PLAYER_NAME_LEN = 16;
@@ -196,6 +196,56 @@ export function slotCounts(model) {
   return { tasks: sum(model.tasks), items: sum(model.items) };
 }
 
+/** Rows a pick keeps out of total: null when it is invalid, or blank where one is required. */
+function pickKeeps(text, total, blankKeepsAll) {
+  let pick;
+  try {
+    pick = parsePick(text, '');
+  } catch (_) {
+    return null;
+  }
+  if (!pick) return blankKeepsAll ? total : null;
+  return pick.pct ? Math.max(1, Math.ceil(total * pick.value / 100)) : pick.value;
+}
+
+/**
+ * How many tasks each region and items each group holds, counted the way export
+ * does (rows without a name are left out). Returns { regions, progGroups }, each a
+ * Map of name -> { random, keep, own, nested }: keep is the per-seed pick when random
+ * (null when unusable, possibly above own), nested is what enabled subgroups add,
+ * since references to a parent group count those items too.
+ */
+export function groupingCounts(model) {
+  const tally = (rows, key) => {
+    const sums = new Map();
+    for (const r of rows) {
+      if (r[key] && !r.filler && pyStrip(r.name)) sums.set(r[key], (sums.get(r[key]) || 0) + rowCount(r.count));
+    }
+    return sums;
+  };
+
+  const taskSums = tally(model.tasks, 'region');
+  const regions = new Map(model.regions.map(({ name }) => {
+    const own = taskSums.get(name) || 0;
+    const { on, pick } = regionRandom(model, name);
+    return [name, { random: on, keep: on ? pickKeeps(pick, own, false) : null, own, nested: 0 }];
+  }));
+
+  const itemSums = tally(model.items, 'progGroup');
+  const progGroups = new Map(model.progGroups.map(name => {
+    const own = itemSums.get(name) || 0;
+    const { type, pick } = groupSetting(model, name);
+    const random = type === 'random-choice';
+    return [name, { random, keep: random ? pickKeeps(pick, own, true) : null, own, nested: 0 }];
+  }));
+  for (const [name, { random, keep, own }] of progGroups) {
+    const { parent, disabled } = groupSetting(model, name);
+    const p = progGroups.get(parent);
+    if (p && !disabled) p.nested += random ? Math.min(keep ?? own, own) : own;
+  }
+  return { regions, progGroups };
+}
+
 // ---------------------------------------------------------------------------
 // ItemRow state machine. Each function mirrors the Tk command or variable trace
 // of the same name, in the same statement order (traces fire mid-function).
@@ -235,6 +285,22 @@ function onProgGroupChange(it, model = null) {
 export function setItemProgGroup(it, group, model = null) {
   it.progGroup = group;
   onProgGroupChange(it, model);
+}
+
+/**
+ * Put every given item row in group ('' takes them out). Filler and consumable rows
+ * cannot be in a group; they are left alone and returned.
+ */
+export function assignItemsToGroup(model, rows, group) {
+  const skipped = rows.filter(it => it.ui.groupDisabled);
+  for (const it of rows) if (!it.ui.groupDisabled) setItemProgGroup(it, group, model);
+  return skipped;
+}
+
+/** Put every given task row in region ('' takes them out). Returns the rows left alone: none. */
+export function assignTasksToRegion(rows, region) {
+  for (const t of rows) t.region = region;
+  return [];
 }
 
 /**
@@ -651,21 +717,22 @@ export function rewriteRowRenameRefs(model, kind, i, oldRaw) {
 }
 
 /**
- * v1.1 F10: swap editor rows i and j of model.tasks, model.items or
- * model.regions (row state
+ * v1.1 F10: swap editor rows i and j of model.tasks, model.items,
+ * model.regions or model.progGroups (row state
  * such as filler, consumable and saved values moves with the row). With
  * updateRefs, index references follow: task prereqs and goal tasks for tasks,
  * item prereqs and costs for items. `prev` is relative and never remapped.
  * Indices here are editor rows; rows with an empty name are skipped at export
  * (legacy_client/client.py:2993-2994), which reordering does not change.
- * Regions are referenced by name, so moving one only changes display order.
+ * Regions and item groups are referenced by name, so moving one only changes
+ * display order.
  */
 export function moveRow(model, kind, i, j, updateRefs = true) {
   const rows = model[kind];
   if (i === j || i < 0 || j < 0 || i >= rows.length || j >= rows.length) return false;
   [rows[i], rows[j]] = [rows[j], rows[i]];
-  // Regions are referenced by name, so their order holds no index references.
-  if (!updateRefs || kind === 'regions') return true;
+  // Regions and groups are referenced by name, so their order holds no index references.
+  if (!updateRefs || kind === 'regions' || kind === 'progGroups') return true;
   const indexMap = rows.map((_, k) => [k + 1]);
   indexMap[i] = [j + 1];
   indexMap[j] = [i + 1];

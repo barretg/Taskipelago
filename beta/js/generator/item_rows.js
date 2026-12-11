@@ -4,6 +4,7 @@ import { h } from '../shared/dom.js';
 import { tipHeader } from '../shared/tooltip.js';
 import { TIPS } from './legacy_text.js';
 import { removeRowWithRefs, rowNumberCell } from './reorder.js';
+import { selectAllBox, syncSelection } from './row_select.js';
 import { itemCells, itemHeadCells } from './clicker_cells.js';
 import { watchRowRename } from './rename_refs.js';
 import { isGroupDisabled } from './randomize_check.js';
@@ -96,7 +97,7 @@ export function renderItemTable(container, ctx) {
   const extraHint = clicker ? [cell(''), cell(''), cell('')] : [];
   container.replaceChildren(
     h('div', { className: 'gt-row gt-head' },
-      cell('#'), cell('Item'),
+      cell(selectAllBox(ctx, 'items')), cell('Item'),
       cell(tipHeader('Type', TIPS.type)),
       cell(tipHeader('Filler', TIPS.filler)),
       cell(tipHeader('Consumable', TIPS.consumable)),
@@ -110,6 +111,7 @@ export function renderItemTable(container, ctx) {
       ...extraHint, cell('')),
     ...ctx.model.items.map((it, i) => itemRow(it, i, ctx, container)),
   );
+  syncSelection(ctx, 'items', container);
 }
 
 export function addItem(ctx) {

@@ -11,6 +11,7 @@ import {
 } from './model.js';
 import { regionCells } from './clicker_cells.js';
 import { rowNumberCell } from './reorder.js';
+import { countBadge } from './group_counts.js';
 import { commitNameChange, confirmNameRemoval } from './rename_refs.js';
 import { trackCommit } from './grid_nav.js';
 import { disabledRegions, inheritedOrderFrom, regionRandom } from './randomize_check.js';
@@ -194,6 +195,7 @@ function regionRow(region, i, ctx, container) {
       }),
     }),
     name,
+    countBadge('regions', region.name),
     pct,
     h('input', {
       type: 'text', value: region.prereq, placeholder: 'Depends on', className: 'region-prereq', spellcheck: false,
@@ -225,6 +227,7 @@ export function renderRegions(container, ctx) {
     h('div', { className: 'region-row region-head muted-text' },
       h('span', { className: 'col-num' }, '#'),
       h('span', { className: 'col-color' }, 'Color'), h('span', { className: 'col-name' }, 'Name'),
+      h('span', { className: 'col-count' }, 'Tasks'),
       h('span', { className: 'col-pct' }, 'Default %'), h('span', { className: 'col-prereq' }, 'Depends on', tipMarker(TIPS.rg_prereq)),
       h('span', { className: 'col-parent' }, 'Parent', tipMarker(TIPS.rg_parent)),
       h('span', { className: 'col-random' }, 'Randomize'), h('span', { className: 'col-pick' }, 'Keep'),

@@ -139,7 +139,7 @@ const V11_STEPS = [
   ]],
   ['Item Count and Item Settings', [
     'Reordering Rows',
-    'Use the ^ and v buttons next to a row number to move a task, item or region up or down.\n\n'
+    'Use the ^ and v buttons next to a row number to move a task, item, region or item group up or down.\n\n'
     + 'With "Moving/removing rows updates references" checked (in the bar at the top of the '
     + 'generator, on by default), numbered references follow the moved row: task numbers in Task '
     + 'Prereqs, Goal Tasks and region Depends on, and item numbers in Item Prereqs and Cost. '
@@ -150,8 +150,19 @@ const V11_STEPS = [
     + 'With it checked, renaming a task or item in its name field also offers to update "Quoted" '
     + 'references to the old name (Update, Rename only or Cancel) when any exist.\n\n'
     + "'prev' always means the task directly above, so moving a task changes what 'prev' refers to.\n\n"
-    + 'Regions are only ever referenced by name, so moving a region row just changes the order '
-    + 'they are listed in.',
+    + 'Regions and item groups are only ever referenced by name, so moving one just changes the '
+    + 'order they are listed in.',
+  ]],
+  ['Item Count and Item Settings', [
+    'Assigning Many Rows at Once',
+    'Click row numbers in the task or item table to select rows. Shift+click selects everything '
+    + 'between two rows, and the # header selects or clears all of them.\n\n'
+    + 'While rows are selected, a bar appears under the table: choose a region (tasks) or an item '
+    + 'group (items) and click Apply. Choose (none) to take the rows out of theirs. Filler and '
+    + 'consumable items cannot be in a group, so they are skipped and stay selected.\n\n'
+    + 'The number next to each region and group name is how many tasks or items it holds. When '
+    + 'only some are kept per seed it reads kept/total, for example 3/10. A ? means the Keep '
+    + 'amount is missing or invalid.',
   ]],
   ['Item Count and Item Settings', [
     'Find and Replace',
