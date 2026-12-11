@@ -6,6 +6,7 @@ import { tipHeader } from '../shared/tooltip.js';
 import { MAX_TASK_DESCRIPTION_LEN, newTask } from './model.js';
 import { TIPS } from './legacy_text.js';
 import { removeRowWithRefs, rowNumberCell } from './reorder.js';
+import { selectAllBox, syncSelection } from './row_select.js';
 import { taskCells, taskHeadCells } from './clicker_cells.js';
 import { watchRowRename } from './rename_refs.js';
 import { disabledRegions } from './randomize_check.js';
@@ -67,7 +68,7 @@ export function renderTaskTable(container, ctx) {
   const extraHint = clicker ? [cell(''), cell(''), cell('')] : [];
   container.replaceChildren(
     h('div', { className: 'gt-row gt-head' },
-      cell('#'), cell('Task'),
+      cell(selectAllBox(ctx, 'tasks')), cell('Task'),
       cell(tipHeader('Task prereqs', TIPS.task_prereq)),
       cell(tipHeader('Item prereqs', TIPS.item_prereq)),
       cell(tipHeader('Cost', TIPS.cost_col)),
@@ -121,6 +122,7 @@ export function renderTaskTable(container, ctx) {
       }, 'Remove')));
     container.appendChild(row);
   });
+  syncSelection(ctx, 'tasks', container);
 }
 
 export function addTask(ctx) {

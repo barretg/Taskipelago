@@ -405,7 +405,7 @@ test('tutorial shows the legacy steps plus the hosted/launcher and v1.1 steps', 
   button(root(), 'Tutorial').click();
   const panel = doc.querySelector('.tutorial-panel');
   assert.ok(panel);
-  assert.equal(STEPS.length, 31);
+  assert.equal(STEPS.length, 32);
   const titles = STEPS.map(s => s[0]);
   const after = (a, b) => assert.equal(titles.indexOf(b), titles.indexOf(a) + 1, `${b} follows ${a}`);
   after('Item Requirements (Item Prereqs column)', 'Mixing Tasks and Items');
@@ -414,15 +414,16 @@ test('tutorial shows the legacy steps plus the hosted/launcher and v1.1 steps', 
   after('Item Groups (Progressive, Random-Choice, Aesthetic)', 'Group Types, Keep and Default %');
   after('Group Types, Keep and Default %', 'Group Colors and Renaming');
   after('Item Count and Item Settings', 'Reordering Rows');
-  after('Reordering Rows', 'Find and Replace');
+  after('Reordering Rows', 'Assigning Many Rows at Once');
+  after('Assigning Many Rows at Once', 'Find and Replace');
   after('DeathLink (Optional Challenge)', 'DeathLink Task Cards and Lock');
   after('Slot Colors', 'Clicker Mode (Tasclickpelago)');
   after('Clicker Mode (Tasclickpelago)', 'Clicker Values and Constants');
   after('While Playing: Hints and Item Filters', 'Hosted Page and Launcher Client');
   assert.match(panel.textContent, /Welcome to the YAML Generator/);
-  assert.match(panel.textContent, /Step 1 of 31/);
+  assert.match(panel.textContent, /Step 1 of 32/);
   after('DeathLink Task Cards and Lock', 'Slot Colors');
-  for (let i = 0; i < 29; i++) button(panel, 'Next >').click();
+  for (let i = 0; i < 30; i++) button(panel, 'Next >').click();
   assert.match(panel.textContent, /Hosted Page and Launcher Client/);
   button(panel, 'Next >').click();
   assert.match(panel.textContent, /Export, Import, and Reset/);

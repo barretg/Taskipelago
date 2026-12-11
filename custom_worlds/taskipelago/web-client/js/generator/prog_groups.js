@@ -11,6 +11,8 @@ import {
 } from './model.js';
 import { commitNameChange, confirmNameRemoval } from './rename_refs.js';
 import { trackCommit } from './grid_nav.js';
+import { rowNumberCell } from './reorder.js';
+import { countBadge } from './group_counts.js';
 import { openColorPicker } from './regions.js';
 import { GROUP_TYPES, groupSetting, isGroupDisabled } from './randomize_check.js';
 
@@ -107,7 +109,7 @@ function settingCells(group, ctx) {
   ];
 }
 
-function groupRow(group, ctx) {
+function groupRow(group, i, ctx, container) {
   const name = h('input', {
     type: 'text', value: group, className: 'region-name', spellcheck: false, 'aria-label': 'Group name',
   });
@@ -131,6 +133,7 @@ function groupRow(group, ctx) {
   const color = ctx.model.progGroupColors?.[group] || '';
   const off = isGroupDisabled(ctx.model, group);
   return h('div', { className: `region-row gen-group-row${off ? ' row-disabled' : ''}` },
+    rowNumberCell(ctx, 'progGroups', i, container),
     h('button', {
       type: 'button', className: 'color-swatch', style: { background: color || '#808080' },
       'aria-label': `Change color of ${group}`,
@@ -141,6 +144,7 @@ function groupRow(group, ctx) {
       }),
     }),
     name,
+    countBadge('progGroups', group),
     parentCell(group, ctx),
     ...settingCells(group, ctx),
     h('button', {
@@ -160,7 +164,7 @@ export function renderProgGroups(container, ctx) {
     return;
   }
   normalizeGroupParents(model);
-  container.replaceChildren(...model.progGroups.map(g => groupRow(g, ctx)));
+  container.replaceChildren(...model.progGroups.map((g, i) => groupRow(g, i, ctx, container)));
 }
 
 export function buildGroupAddRow(ctx) {
